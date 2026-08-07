@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OverHall Component Builder</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="index.css">
+</head>
+<body>
+    <div class="app">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="app-logo">
+                <div class="logo-icon">O</div>
+                <span>OverHall</span>
+            </div>
+            <div class="header-actions">
+                <button class="mobile-toggle-btn" id="btn-toggle-palette" title="Toggle Palette">☰</button>
+                <button class="mobile-toggle-btn" id="btn-toggle-properties" title="Toggle Properties">⚙</button>
+                <label style="display:flex; align-items:center; gap:6px; font-size:12px; margin-right:16px; cursor:pointer;">
+                    <input type="checkbox" id="toggle-drag" checked> Drag Mode
+                </label>
+                <label style="display:flex; align-items:center; gap:6px; font-size:12px; margin-right:16px; cursor:pointer;">
+                    <input type="checkbox" id="toggle-grid" checked> Snap to Grid
+                </label>
+                <div class="canvas-layout-toggle" id="canvas-layout-toggle">
+                    <button class="btn btn-secondary btn-sm" id="btn-layout-mode" title="Switch between absolute positioning and Auto Layout (flex/grid)">
+                        <span id="layout-mode-icon">⌖</span> <span id="layout-mode-label">Absolute</span>
+                    </button>
+                    <div class="canvas-layout-panel" id="canvas-layout-panel" hidden>
+                        <div class="canvas-layout-panel-row">
+                            <span>Layout mode</span>
+                            <div class="seg-control" id="layout-mode-seg">
+                                <button class="seg-btn active" data-mode="absolute">Absolute</button>
+                                <button class="seg-btn" data-mode="flow">Auto Layout</button>
+                            </div>
+                        </div>
+                        <div class="canvas-layout-panel-fields" id="layout-flow-fields">
+                            <label>Direction
+                                <select id="layout-flex-direction">
+                                    <option value="row">Row →</option>
+                                    <option value="column">Column ↓</option>
+                                    <option value="row-reverse">Row reverse ←</option>
+                                    <option value="column-reverse">Column reverse ↑</option>
+                                </select>
+                            </label>
+                            <label>Wrap
+                                <select id="layout-flex-wrap">
+                                    <option value="nowrap">No wrap</option>
+                                    <option value="wrap">Wrap</option>
+                                </select>
+                            </label>
+                            <label>Justify
+                                <select id="layout-justify">
+                                    <option value="flex-start">Start</option>
+                                    <option value="center">Center</option>
+                                    <option value="flex-end">End</option>
+                                    <option value="space-between">Space between</option>
+                                    <option value="space-around">Space around</option>
+                                    <option value="space-evenly">Space evenly</option>
+                                </select>
+                            </label>
+                            <label>Align
+                                <select id="layout-align">
+                                    <option value="stretch">Stretch</option>
+                                    <option value="flex-start">Start</option>
+                                    <option value="center">Center</option>
+                                    <option value="flex-end">End</option>
+                                </select>
+                            </label>
+                            <label>Gap (px)
+                                <input type="number" id="layout-gap" min="0" step="1" value="16">
+                            </label>
+                            <label>Padding (px)
+                                <input type="number" id="layout-padding" min="0" step="1" value="0">
+                            </label>
+                        </div>
+                        <p class="canvas-layout-panel-hint">Auto Layout arranges top-level components using flex-direction, gap and margins instead of fixed x/y coordinates. Drag items to reorder.</p>
+                    </div>
+                </div>
+                <button class="btn btn-secondary btn-sm" id="btn-import-json">Import JSON</button>
+                <button class="btn btn-secondary btn-sm" id="btn-export-json">Export JSON</button>
+                <button class="btn btn-primary btn-sm" id="btn-save">Save Local</button>
+                <input type="file" id="import-json-input" accept=".json" style="display:none;">
+                <button id="btn-theme-toggle" title="Toggle Light / Dark Mode">🌙</button>
+            </div>
+        </header>
+
+        <!-- Page Tabs Bar -->
+        <div class="page-tabs-bar" id="page-tabs-bar"></div>
+
+        <!-- Main Body -->
+        <main class="app-body">
+            <div class="panel-overlay" id="panel-overlay"></div>
+            <!-- Left Palette -->
+            <aside class="panel palette-panel">
+                <div class="panel-resize-handle" id="palette-resize-handle"></div>
+                <div class="panel-header">Components</div>
+                <div class="palette-search">
+                    <input type="text" id="palette-search" placeholder="Search components...">
+                </div>
+                <div class="panel-body" style="flex: 1; border-bottom: 1px solid var(--border-default);">
+                    <div class="palette-grid" id="palette-grid">
+                        <!-- Palette items rendered by JS -->
+                    </div>
+                </div>
+                <div class="panel-header" style="border-top: none;">Layers</div>
+                <div class="panel-body" id="layers-body" style="flex: 1; padding: 0;">
+                    <!-- Layers tree rendered by JS -->
+                </div>
+            </aside>
+
+            <!-- Center Canvas -->
+            <section class="canvas-panel">
+                <div class="canvas-wrapper">
+                    <div class="canvas" id="canvas">
+                        <!-- Components added here by JS -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- Right Properties Panel -->
+            <aside class="panel properties-panel">
+                <div class="panel-resize-handle" id="properties-resize-handle"></div>
+                <div class="panel-header">Properties</div>
+                <div class="panel-body" id="properties-body" style="padding: 0; display: flex; flex-direction: column; overflow: hidden;">
+                    <!-- Properties rendered by JS -->
+                </div>
+            </aside>
+        </main>
+
+        <!-- Bottom Toolbar -->
+        <footer class="app-toolbar">
+            <div class="toolbar-group">
+                <button class="btn btn-icon" id="btn-undo" title="Undo (Ctrl+Z)" disabled>↶</button>
+                <span class="toolbar-history-badge" id="toolbar-history-badge" title="Undo history">1/1</span>
+                <button class="btn btn-icon" id="btn-redo" title="Redo (Ctrl+Y)" disabled>↷</button>
+                <div class="toolbar-divider"></div>
+                <button class="btn btn-icon" id="btn-duplicate" title="Duplicate (Ctrl+D)">📋</button>
+                <button class="btn btn-icon btn-danger" id="btn-delete" title="Delete (Del)">🗑️</button>
+                <div class="toolbar-divider"></div>
+                <button class="btn btn-icon" id="btn-group" title="Group Selection (Ctrl+G)">🗂️</button>
+                <button class="btn btn-icon" id="btn-toggle-rulers" title="Toggle Rulers">📐</button>
+                <div class="toolbar-divider"></div>
+                <!-- Alignment buttons (visible when 2+ selected) -->
+                <div id="align-toolbar" class="align-toolbar" style="display:none;">
+                    <button class="btn btn-icon align-btn" id="btn-align-left"    title="Align Left">⬛◻◻</button>
+                    <button class="btn btn-icon align-btn" id="btn-align-cx"      title="Align Center H">◻⬛◻</button>
+                    <button class="btn btn-icon align-btn" id="btn-align-right"   title="Align Right">◻◻⬛</button>
+                    <button class="btn btn-icon align-btn" id="btn-align-top"     title="Align Top">⬆</button>
+                    <button class="btn btn-icon align-btn" id="btn-align-cy"      title="Align Center V">↕</button>
+                    <button class="btn btn-icon align-btn" id="btn-align-bottom"  title="Align Bottom">⬇</button>
+                    <div class="toolbar-divider"></div>
+                </div>
+                <button class="btn btn-icon" id="btn-save-preset" title="Save Selection as Preset">⭐</button>
+                <div class="toolbar-divider"></div>
+                <button class="btn btn-sm toolbar-bp-btn active" id="btn-bp-desktop" title="Desktop">🖥️</button>
+                <button class="btn btn-sm toolbar-bp-btn" id="btn-bp-tablet" title="Tablet (768px)">📱</button>
+                <button class="btn btn-sm toolbar-bp-btn" id="btn-bp-mobile" title="Mobile (375px)">📲</button>
+            </div>
+            <!-- Center: coords + status -->
+            <div style="display:flex;flex-direction:column;align-items:center;gap:1px;min-width:160px;">
+                <div class="toolbar-status" id="toolbar-status">0 components on canvas</div>
+                <div id="canvas-coords" style="font-size:10px;color:var(--text-muted);font-family:monospace;letter-spacing:0.3px;opacity:0;">X: 0  Y: 0</div>
+            </div>
+            <div class="toolbar-group">
+                <label class="toolbar-zoom-label" title="Canvas Zoom">
+                    <span>🔍</span>
+                    <input type="range" id="zoom-slider" min="25" max="200" value="100" step="5" style="width:80px;cursor:pointer">
+                    <span id="zoom-value" style="min-width:36px;font-size:11px">100%</span>
+                </label>
+                <button class="btn btn-sm" id="btn-zoom-fit" title="Fit artboard in view (Shift+1)" style="font-size:10px;padding:2px 6px;">⊡ Fit</button>
+                <button class="btn btn-sm" id="btn-focus-mode" title="Focus Mode (Shift+F)" style="font-size:10px;padding:2px 6px;">⛶ Focus</button>
+                <div class="toolbar-divider"></div>
+                <label title="Artboard Width" style="font-size:11px;display:flex;align-items:center;gap:3px;">
+                    📐
+                    <input type="number" id="artboard-width" value="1440" min="320" max="7680" step="10"
+                        style="width:56px;font-size:11px;padding:2px 4px;background:var(--surface-2);color:var(--text-primary);border:1px solid var(--border);border-radius:4px;">
+                    <span style="opacity:.6">×</span>
+                    <input type="number" id="artboard-height" value="900" min="240" max="4320" step="10"
+                        style="width:56px;font-size:11px;padding:2px 4px;background:var(--surface-2);color:var(--text-primary);border:1px solid var(--border);border-radius:4px;">
+                </label>
+                <button class="btn btn-sm" id="btn-fill-width"  title="Set artboard width to viewport width"  style="font-size:10px;padding:2px 6px;">↔ W</button>
+                <button class="btn btn-sm" id="btn-fill-height" title="Set artboard height to viewport height" style="font-size:10px;padding:2px 6px;">↕ H</button>
+                <div class="toolbar-divider"></div>
+                <label title="Artboard background" style="display:flex;align-items:center;gap:4px;font-size:11px;">
+                    🎨
+                    <input type="color" id="artboard-bg-color" value="#ffffff" title="Color"
+                        style="width:24px;height:20px;padding:0;border:1px solid var(--border-default);border-radius:3px;cursor:pointer;background:none;">
+                    <input type="text" id="artboard-bg-advanced" placeholder="Gradient or url()" title="Advanced Background (Gradient/Image)"
+                        style="width:120px;font-size:11px;padding:2px 4px;background:var(--surface-2);color:var(--text-primary);border:1px solid var(--border);border-radius:4px;">
+                </label>
+                <div class="toolbar-divider"></div>
+                <button class="btn" id="btn-clear" title="Clear Canvas">Clear</button>
+                <button class="btn btn-primary" id="btn-export" title="Export HTML & CSS (Ctrl+E)">⬇ Export Code</button>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Export Modal -->
+    <div class="modal-overlay" id="export-modal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2>Export Code</h2>
+                <button class="modal-close" onclick="document.getElementById('export-modal').classList.remove('open')">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="code-block-wrapper">
+                    <div class="code-label">HTML</div>
+                    <button class="btn btn-sm copy-btn" id="btn-copy-html">Copy</button>
+                    <div class="code-block" id="export-html"></div>
+                </div>
+                <div class="code-block-wrapper">
+                    <div class="code-label">CSS</div>
+                    <button class="btn btn-sm copy-btn" id="btn-copy-css">Copy</button>
+                    <div class="code-block" id="export-css"></div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn" id="btn-download-zip" title="Download HTML + CSS as separate files">⬇ Download Files</button>
+                <button class="btn" id="btn-copy-snippet" title="Copy selected component as HTML snippet">📋 Copy Snippet</button>
+                <button class="btn btn-primary" onclick="document.getElementById('export-modal').classList.remove('open')">Done</button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- Context Menu -->
+    <div class="context-menu" id="context-menu">
+        <div class="context-menu-item" id="ctx-copy">📋 Copy <span style="opacity:.5;font-size:10px">Ctrl+C</span></div>
+        <div class="context-menu-item" id="ctx-paste">📌 Paste <span style="opacity:.5;font-size:10px">Ctrl+V</span></div>
+        <div class="context-menu-item" id="ctx-duplicate">⊕ Duplicate <span style="opacity:.5;font-size:10px">Ctrl+D</span></div>
+        <div class="context-menu-item" id="ctx-wrap-div">⬜ Wrap in Div</div>
+        <div class="context-menu-item" id="ctx-group">🗂️ Group Selection <span style="opacity:.5;font-size:10px">Ctrl+G</span></div>
+        <div class="context-menu-item" id="ctx-ungroup">↗️ Ungroup Frame <span style="opacity:.5;font-size:10px">Ctrl+⇧+G</span></div>
+        <div class="context-menu-divider"></div>
+        <div class="context-menu-item" id="ctx-front">⏫ Bring to Front</div>
+        <div class="context-menu-item" id="ctx-forward">⬆ Bring Forward</div>
+        <div class="context-menu-item" id="ctx-backward">⬇ Send Backward</div>
+        <div class="context-menu-item" id="ctx-back">⏬ Send to Back</div>
+        <div class="context-menu-divider"></div>
+        <div class="context-menu-item danger" id="ctx-delete">🗑️ Delete</div>
+    </div>
+
+    <!-- Preset Save Modal -->
+    <div class="modal-overlay" id="preset-modal">
+        <div class="modal" style="max-width:340px">
+            <div class="modal-header">
+                <h2>💾 Save Preset</h2>
+                <button class="modal-close" id="preset-modal-close">×</button>
+            </div>
+            <div class="modal-body" style="padding:16px">
+                <p style="margin:0 0 12px;font-size:13px;color:var(--text-secondary)">Save selected components as a reusable preset. Drop it from the Components panel.</p>
+                <input type="text" id="preset-name-input" placeholder='e.g. "Login Form"' style="width:100%;box-sizing:border-box">
+            </div>
+            <div class="modal-footer">
+                <button class="btn" id="preset-modal-cancel">Cancel</button>
+                <button class="btn btn-primary" id="btn-preset-save-confirm">Save Preset ⭐</button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- Toast Notifications -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <!-- Scripts -->
+    <script src="js/components-defaults.js"></script>
+    <script src="js/state.js"></script>
+    <script src="js/canvas_styles.js"></script>
+    <script src="js/canvas_interactions.js"></script>
+    <script src="js/canvas_nodes.js"></script>
+    <script src="js/canvas.js"></script>
+    <script src="js/palette.js"></script>
+    <script src="js/layers.js"></script>
+    <script src="js/properties.js"></script>
+    <script src="js/drag.js"></script>
+    <script src="js/keyframe-style-panel.js"></script>
+    <script src="js/animation-editor.js"></script>
+    <script src="js/export.js"></script>
+    <script src="js/guides.js"></script>
+    <script src="js/toolbar.js"></script>
+    
+    <script src="js/pages.js"></script>
+    <script src="js/canvas-layout-toggle.js"></script>
+    <script src="js/preview.js"></script>
+    <script src="js/code-editor.js"></script>
+    
+    <!-- Initialize -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            // Wait for OH object to be fully populated by modules
+            if (!window.OH) {
+                console.error('OverHall engine failed to load.');
+                return;
+            }
+
+            // Initialize all modules
+            OH.initCanvas();
+            OH.initPalette();
+            OH.initLayers();
+            OH.initProperties();
+            OH.initDrag();
+            OH.initToolbar();
+            OH.initExport();
+            OH.initPages();
+            if (OH.initCanvasLayoutToggle) OH.initCanvasLayoutToggle();
+            OH.initPreview();
+            OH.initCodeEditor();
+            if (OH.initGuides) OH.initGuides();
+
+            // Load saved state or start fresh
+            OH.load();
+            OH.renderCanvas();
+
+            // ---- Theme toggle ----
+            (function() {
+                var btn = document.getElementById('btn-theme-toggle');
+                var saved = localStorage.getItem('oh-theme') || 'dark';
+
+                function applyTheme(theme) {
+                    if (theme === 'light') {
+                        document.body.classList.add('light-mode');
+                        btn.textContent = '🌙';
+                        btn.title = 'Switch to Dark Mode';
+                    } else {
+                        document.body.classList.remove('light-mode');
+                        btn.textContent = '☀️';
+                        btn.title = 'Switch to Light Mode';
+                    }
+                    localStorage.setItem('oh-theme', theme);
+                }
+
+                applyTheme(saved);
+
+                btn.addEventListener('click', function() {
+                    var isLight = document.body.classList.contains('light-mode');
+                    applyTheme(isLight ? 'dark' : 'light');
+                });
+            })();
+
+            // ---- Mobile Panels Toggle ----
+            (function() {
+                var btnPalette = document.getElementById('btn-toggle-palette');
+                var btnProps = document.getElementById('btn-toggle-properties');
+                var panelPalette = document.querySelector('.palette-panel');
+                var panelProps = document.querySelector('.properties-panel');
+                var overlay = document.getElementById('panel-overlay');
+
+                function closeAllPanels() {
+                    if (panelPalette) panelPalette.classList.remove('open');
+                    if (panelProps) panelProps.classList.remove('open');
+                    if (overlay) overlay.classList.remove('visible');
+                }
+
+                if (btnPalette && panelPalette && overlay) {
+                    btnPalette.addEventListener('click', function() {
+                        var isOpen = panelPalette.classList.contains('open');
+                        closeAllPanels();
+                        if (!isOpen) {
+                            panelPalette.classList.add('open');
+                            overlay.classList.add('visible');
+                        }
+                    });
+                }
+
+                if (btnProps && panelProps && overlay) {
+                    btnProps.addEventListener('click', function() {
+                        var isOpen = panelProps.classList.contains('open');
+                        closeAllPanels();
+                        if (!isOpen) {
+                            panelProps.classList.add('open');
+                            overlay.classList.add('visible');
+                        }
+                    });
+                }
+
+                if (overlay) {
+                    overlay.addEventListener('click', closeAllPanels);
+                }
+            })();
+        });
+    </script>
+</body>
+</html>
+    <!-- Panel Resize Logic -->
+    <script>
+    (function() {
+      function makePanelResizable(handleId, varName, side) {
+        const handle = document.getElementById(handleId);
+        if (!handle) return;
+        const root = document.documentElement;
+        let dragging = false;
+        let startX, startVal;
+
+        handle.addEventListener('mousedown', function(e) {
+          e.preventDefault();
+          dragging = true;
+          startX = e.clientX;
+          startVal = parseInt(getComputedStyle(root).getPropertyValue(varName)) || 220;
+          handle.classList.add('dragging');
+          document.body.style.cursor = 'col-resize';
+          document.body.style.userSelect = 'none';
+        });
+
+        document.addEventListener('mousemove', function(e) {
+          if (!dragging) return;
+          const delta = side === 'right' ? e.clientX - startX : startX - e.clientX;
+          const newVal = Math.max(160, Math.min(500, startVal + delta));
+          root.style.setProperty(varName, newVal + 'px');
+        });
+
+        document.addEventListener('mouseup', function() {
+          if (!dragging) return;
+          dragging = false;
+          handle.classList.remove('dragging');
+          document.body.style.cursor = '';
+          document.body.style.userSelect = '';
+        });
+      }
+
+      makePanelResizable('palette-resize-handle',    '--palette-width',    'right');
+      makePanelResizable('properties-resize-handle', '--properties-width', 'left');
+    })();
+    </script>
